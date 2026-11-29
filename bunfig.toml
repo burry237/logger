@@ -1,6 +1,7 @@
 
 [fmt]
 sortImports = true
+useTabs = true
 ignorePatterns = ["dist/", "node_modules/"] # just in case 
 jsdoc = true
 

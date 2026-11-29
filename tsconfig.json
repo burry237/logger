@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+        "types": ["node"],
+        "allowImportingTsExtensions": true,
+        "strict": true,
+        "strictNullChecks": true,
+        "alwaysStrict": true,
+        "verbatimModuleSyntax": true,
+        "moduleResolution": "bundler",
+        "module": "esnext",
+        "noEmit": true
+    },
+    "include": ["src"]
+}

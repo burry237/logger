@@ -5,7 +5,7 @@
  * @module
  */
 
-import type { Level } from "../classes/enums.ts";
+import type { Level } from "./enums.ts";
 
 /**
  * Available timestamp formats.
@@ -18,9 +18,9 @@ import type { Level } from "../classes/enums.ts";
  *   epoch](https://en.wikipedia.org/wiki/Unix_time)
  *
  * @example
- *   // ISO 8601
- *   const format: TimestampFormat = "iso";
- *   // Output: "2026-11-25T00:39:34.338-05:00"
+ * 	// ISO 8601
+ * 	const format: TimestampFormat = "iso";
+ * 	// Output: "2026-11-25T00:39:34.338-05:00"
  */
 export type TimestampFormat = "iso" | "time" | "datetime" | "unix";
 
@@ -33,8 +33,8 @@ export type TimestampFormat = "iso" | "time" | "datetime" | "unix";
  * - Any other string: a time zone identifier, such as `America/New_York`
  *
  * @example
- *   // New York time
- *   const timeZone: TimestampTimeZone = "America/New_York";
+ * 	// New York time
+ * 	const timeZone: TimestampTimeZone = "America/New_York";
  */
 export type TimestampTimeZone = "system" | "UTC" | (string & {});
 
@@ -57,34 +57,43 @@ export type TimestampLocale = Intl.LocalesArgument | "system";
 
 /** Configuration for the logger's timestamps. */
 export interface LoggerTimestamp {
-  /** Output format of the timestamp. */
-  format: TimestampFormat;
-  /** Locale used to format the timestamp. */
-  locale?: TimestampLocale;
-  /** Clock format of the timestamp. */
-  timeFormat?: TimestampTimeFormat;
-  /** Time zone of the timestamp. */
-  timeZone?: TimestampTimeZone;
+	/**
+	 * Output format of the timestamp.
+	 *
+	 * @default "iso"
+	 */
+	format: TimestampFormat;
+	/**
+	 * Locale used to format the timestamp.
+	 *
+	 * @default "system"
+	 */
+	locale?: TimestampLocale;
+	/** Clock format of the timestamp. */
+	timeFormat?: TimestampTimeFormat;
+	/** Time zone of the timestamp. */
+	timeZone?: TimestampTimeZone;
 }
 
 /** Configuration options for the logger. */
 export interface LoggerOptions {
-  /** Whether to take the debug environment variable into account. */
-  useDebugEnv?: boolean;
-  /**
-   * Whether to show timestamps. Pass a {@linkcode LoggerTimestamp} object to
-   * customize them.
-   */
-  showTimestamp?: boolean | LoggerTimestamp;
-  /** URL of the module using the logger, typically `import.meta.url`. */
-  moduleUrl?: string;
-  /**
-   * Name of the module using the logger.
-   * - Overrides `moduleUrl` when specified.
-   */
-  moduleName?: string;
-  /** Custom prefix for log messages. */
-  prefix?: string;
-  /** Log level of the logger. */
-  level?: Level;
+	/** Whether to take the debug environment variable into account. */
+	useDebugEnv?: boolean;
+	/**
+	 * Whether to show timestamps. Pass a {@linkcode LoggerTimestamp} object to
+	 * customize them.
+	 */
+	showTimestamp?: boolean | LoggerTimestamp;
+	/** URL of the module using the logger, typically `import.meta.url`. */
+	moduleUrl?: string;
+	/**
+	 * Name of the module using the logger.
+	 *
+	 * - Overrides `moduleUrl` when specified.
+	 */
+	moduleName?: string;
+	/** Custom prefix for log messages. */
+	prefix?: string;
+	/** Log level of the logger. */
+	level?: Level;
 }
