@@ -16,7 +16,7 @@ It gives you control over what gets logged and how it looks, without requiring a
 
 ## 📦 Installation
 
-Choose your preferred registry:
+The package is ESM-only. Choose your preferred registry:
 
 ```sh
 # jsr
@@ -31,7 +31,6 @@ npm i @burry/logger
 Getting started is as simple as creating a `Logger` instance:
 
 ```ts
-// CJS: const { Logger, Level } = require("@burry/logger");
 import { Level, Logger } from "@burry/logger";
 
 const logger = new Logger({
@@ -82,9 +81,19 @@ You can also specify a locale, a time zone, and a 12-hour or 24-hour clock forma
 
 ## ⚠️ Debug mode
 
-The logger can use the `DEBUG` environment variable to enable debugging.
+Set `useDebugEnv: true` to let the `DEBUG` environment variable enable debugging.
 
 Values such as `false`, `0`, and `off` are treated as disabled, regardless of capitalization.
+
+## Development
+
+Use Node.js 22.13+ for tests:
+
+```sh
+npm test
+npm run typecheck
+npm run build
+```
 
 ## License
 
