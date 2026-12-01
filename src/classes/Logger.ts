@@ -1,97 +1,104 @@
-import { isDebugEnvEnabled } from "../internal/env.ts";
+import { resolveLevel } from "../internal/levels.ts";
+import { isEnabled } from "../internal/levels.ts";
 import { getFileNameFromPath } from "../internal/fs.ts";
-import {
-	createTimestampFormatter,
-	type TimestampFormatter,
-} from "../internal/timestamp.ts";
-
+import { createTimestampFormatter, type TimestampFormatter } from "../internal/timestamp.ts";
+import { ConsoleSink } from "../internal/output/console.ts";
 import { Level } from "../types/enums.ts";
 import type { LoggerOptions } from "../types/options.ts";
+import type { LogEntry, LogSink } from "../types/logger.ts";
 
-const severity: Record<Level, number> = {
-	[Level.DEBUG]: 0,
-	[Level.INFO]: 1,
-	[Level.WARN]: 2,
-	[Level.ERROR]: 3,
-};
-
-/** A lightweight console logger with configurable severity and timestamps. */
+/**
+ * A lightweight logger with configurable severity, timestamps and output.
+ *
+ * @example
+ * ```ts
+ * import { Logger, Level } from "@burry/logger";
+ *
+ * const logger = new Logger({ level: Level.DEBUG, moduleName: "App" });
+ * logger.info("Application started");
+ * logger.debug("Data:", { ready: true });
+ * ```
+ */
 export class Logger {
-	/** Name displayed alongside log messages. */
+	/** Module name displayed in log messages. */
 	moduleName: string;
-	/** Custom text displayed before the message. */
+	/** Custom prefix displayed before each message. */
 	prefix: string;
 	/** Minimum severity required to output a message. */
 	level: Level;
-	private readonly formatter: TimestampFormatter | null;
+	#formatter: TimestampFormatter | null;
+	#sink: LogSink;
 
-	/** Creates a logger using the supplied options. */
-	constructor(options?: LoggerOptions) {
-		this.level = options?.level ?? Level.INFO;
-		this.prefix = options?.prefix ?? "";
-
-		if (options?.useDebugEnv && isDebugEnvEnabled()) {
-			this.level = Level.DEBUG;
-		}
-
-		this.moduleName =
-			options?.moduleName ??
-			(options?.moduleUrl ? getFileNameFromPath(options.moduleUrl) : "");
-
-		this.formatter = createTimestampFormatter(options?.showTimestamp);
+	/** Creates a logger with optional configuration. */
+	constructor(options: LoggerOptions = {}) {
+		this.level = resolveLevel(options);
+		this.prefix = options.prefix ?? "";
+		this.moduleName = options.moduleName ??
+			(options.moduleUrl ? getFileNameFromPath(options.moduleUrl) : "");
+		this.#formatter = createTimestampFormatter(options.showTimestamp);
+		this.#sink = options.sink ?? new ConsoleSink(options.colors);
 	}
 
 	/** Whether timestamps are enabled. */
 	get showTimestamp(): boolean {
-		return this.formatter !== null;
+		return this.#formatter !== null;
 	}
 
-	/** Returns the current formatted timestamp, or an empty string. */
+	/** Returns the current timestamp or an empty string when disabled. */
 	getTimestamp(): string {
-		return this.formatter?.(new Date()) ?? "";
+		return this.#formatter?.(new Date()) ?? "";
 	}
 
-	/** Logs a debug message. */
+	/**
+	 * Checks whether a message of the supplied severity will be emitted.
+	 *
+	 * @example
+	 * ```ts
+	 * if (logger.isEnabled(Level.DEBUG)) logger.debug("Details");
+	 * ```
+	 */
+	isEnabled(level: Level): boolean {
+		return isEnabled(this.level, level);
+	}
+
+	/**
+	 * Logs a message at the supplied severity, preserving its arguments.
+	 *
+	 * @example
+	 * ```ts
+	 * logger.log(Level.INFO, "Listening on %d", 3000);
+	 * ```
+	 */
+	log(level: Level, ...args: unknown[]): void {
+		if (!this.isEnabled(level)) return;
+
+		const entry: LogEntry = {
+			level,
+			timestamp: this.showTimestamp ? this.getTimestamp() : null,
+			moduleName: this.moduleName,
+			prefix: this.prefix,
+			args,
+		};
+		this.#sink.write(entry);
+	}
+
+	/** Logs diagnostic information. */
 	debug(...args: unknown[]): void {
-		this.write(Level.DEBUG, args);
+		this.log(Level.DEBUG, ...args);
 	}
 
-	/** Logs an informational message. */
+	/** Logs informational messages. */
 	info(...args: unknown[]): void {
-		this.write(Level.INFO, args);
+		this.log(Level.INFO, ...args);
 	}
 
-	/** Logs a warning. */
+	/** Logs warnings. */
 	warn(...args: unknown[]): void {
-		this.write(Level.WARN, args);
+		this.log(Level.WARN, ...args);
 	}
 
-	/** Logs an error. */
+	/** Logs errors, preserving Error objects. */
 	error(...args: unknown[]): void {
-		this.write(Level.ERROR, args);
-	}
-
-	private write(level: Level, args: unknown[]): void {
-		if (severity[level] < severity[this.level]) return;
-
-		const header = [
-			this.showTimestamp ? `[${this.getTimestamp()}]` : "",
-			`[${level.toUpperCase()}]`,
-			this.moduleName ? `[${this.moduleName}]` : "",
-			this.prefix,
-		].filter(Boolean).join(" ");
-
-		// Keep objects and errors intact, and preserve native console formatting.
-		// Escape percent signs in the header so they cannot consume arguments.
-		const escapedHeader = header.replace(/%/g, "%%");
-		if (typeof args[0] === "string" && args.length > 1) {
-			console[level](`${escapedHeader} ${args[0]}`, ...args.slice(1));
-		} else if (typeof args[0] === "string") {
-			console[level](`${header} ${args[0]}`);
-		} else if (args.length > 0) {
-			console[level]("%s", header, ...args);
-		} else {
-			console[level](header);
-		}
+		this.log(Level.ERROR, ...args);
 	}
 }

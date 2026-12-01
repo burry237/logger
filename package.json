@@ -11,7 +11,7 @@
 	"type": "module",
 	"scripts": {
 		"build": "tsdown",
-		"test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --experimental-transform-types --test tests/*.test.ts",
+		"test": "node --disable-warning=ExperimentalWarning --experimental-transform-types --test tests/*.test.ts",
 		"typecheck": "tsc --noEmit"
 	},
 	"files": [
@@ -23,5 +23,9 @@
 			"import": "./dist/index.js"
 		}
 	},
-	"types": "./dist/index.d.ts"
+	"types": "./dist/index.d.ts",
+	"dependencies": {
+		"picocolors": "^1.1.1"
+	},
+	"description": "A lightweight, typed logger with customizable timestamps, colors and output."
 }
