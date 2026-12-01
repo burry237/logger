@@ -1,17 +1,18 @@
-import { test, spyOn, afterEach, mock } from "bun:test";
-import assert from "node:assert/strict";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { Logger, Level, type LogEntry, type LogSink } from "../src/index.ts";
 import { createTimestampFormatter } from "../src/internal/timestamp.ts";
 import { getFileNameFromPath } from "../src/internal/fs.ts";
 import { createLevelColorizer } from "../src/internal/output/colors.ts";
 import { formatConsoleArguments } from "../src/internal/output/arguments.ts";
 
-afterEach(() => { mock.restore(); });
+afterEach(() => {
+	mock.restore();
+});
 
 test("default level is INFO and timestamps are enabled", () => {
 	const logger = new Logger();
-	assert.equal(logger.level, Level.INFO);
-	assert.equal(logger.showTimestamp, true);
+	expect(logger.level).toBe(Level.INFO);
+	expect(logger.showTimestamp).toBe(true);
 });
 
 test("severity filtering and native console arguments", () => {
@@ -19,31 +20,39 @@ test("severity filtering and native console arguments", () => {
 	const info = spyOn(console, "info").mockImplementation(() => {});
 	const warn = spyOn(console, "warn").mockImplementation(() => {});
 	const error = spyOn(console, "error").mockImplementation(() => {});
-	const logger = new Logger({ level: Level.WARN, showTimestamp: false, moduleName: "App", prefix: "test", colors: false });
+	const logger = new Logger({
+		level: Level.WARN,
+		showTimestamp: false,
+		moduleName: "App",
+		prefix: "test",
+		colors: false,
+	});
 	logger.debug("hidden");
 	logger.info("hidden");
 	logger.warn("visible");
 	const failure = new Error("failure");
 	logger.error(failure);
-	assert.equal(debug.mock.calls.length, 0);
-	assert.equal(info.mock.calls.length, 0);
-	assert.deepEqual(warn.mock.calls[0], ["[WARN] [App] test visible"]);
-	assert.deepEqual(error.mock.calls[0], ["%s", "[ERROR] [App] test", failure]);
+	expect(debug).not.toHaveBeenCalled();
+	expect(info).not.toHaveBeenCalled();
+	expect(warn).toHaveBeenCalledTimes(1);
+	expect(warn).toHaveBeenCalledWith("[WARN] [App] test visible");
+	expect(error).toHaveBeenCalledTimes(1);
+	expect(error).toHaveBeenCalledWith("%s", "[ERROR] [App] test", failure);
 });
 
 test("ISO and Unix timestamps describe the same instant", () => {
 	const date = new Date("2026-11-25T05:39:34.338Z");
-	assert.equal(createTimestampFormatter({ format: "iso", timeZone: "UTC" })?.(date), date.toISOString());
-	assert.equal(createTimestampFormatter({ format: "iso", timeZone: "America/Guayaquil" })?.(date), "2026-11-25T00:39:34.338-05:00");
-	assert.equal(createTimestampFormatter({ format: "unix" })?.(date), String(date.getTime()));
-	assert.equal(new Logger({ showTimestamp: false }).getTimestamp(), "");
+	expect(createTimestampFormatter({ format: "iso", timeZone: "UTC" })?.(date)).toBe(date.toISOString());
+	expect(createTimestampFormatter({ format: "iso", timeZone: "America/Guayaquil" })?.(date)).toBe("2026-11-25T00:39:34.338-05:00");
+	expect(createTimestampFormatter({ format: "unix" })?.(date)).toBe(String(date.getTime()));
+	expect(new Logger({ showTimestamp: false }).getTimestamp()).toBe("");
 });
 
 test("module names support paths and URLs", () => {
-	assert.equal(getFileNameFromPath("/app/main.ts"), "main");
-	assert.equal(getFileNameFromPath("C:\\app\\main.ts"), "main");
-	assert.equal(getFileNameFromPath("file:///app/my%20module.ts?version=1"), "my module");
-	assert.equal(new Logger({ moduleName: "override", moduleUrl: "file:///app/main.ts" }).moduleName, "override");
+	expect(getFileNameFromPath("/app/main.ts")).toBe("main");
+	expect(getFileNameFromPath("C:\\app\\main.ts")).toBe("main");
+	expect(getFileNameFromPath("file:///app/my%20module.ts?version=1")).toBe("my module");
+	expect(new Logger({ moduleName: "override", moduleUrl: "file:///app/main.ts" }).moduleName).toBe("override");
 });
 
 test("all levels obey the severity threshold", () => {
@@ -51,55 +60,62 @@ test("all levels obey the severity threshold", () => {
 	for (const [index, level] of levels.entries()) {
 		const logger = new Logger({ level });
 		for (const [candidateIndex, candidate] of levels.entries()) {
-			assert.equal(logger.isEnabled(candidate), candidateIndex >= index);
+			expect(logger.isEnabled(candidate)).toBe(candidateIndex >= index);
 		}
 	}
 });
 
 test("custom sinks receive structured entries and unmodified objects", () => {
 	const entries: LogEntry[] = [];
-	const sink: LogSink = { write(entry: LogEntry): void { entries.push(entry); } };
+	const sink: LogSink = {
+		write(entry: LogEntry): void {
+			entries.push(entry);
+		},
+	};
 	const logger = new Logger({ sink, level: Level.WARN, showTimestamp: false, moduleName: "API" });
 	const payload = { ok: false };
 	logger.info("hidden");
 	logger.log(Level.ERROR, "Failure:", payload);
-	assert.equal(entries.length, 1);
-	assert.deepEqual(entries[0], {
-		level: Level.ERROR, timestamp: null, moduleName: "API", prefix: "",
+	expect(entries).toHaveLength(1);
+	expect(entries[0]).toStrictEqual({
+		level: Level.ERROR,
+		timestamp: null,
+		moduleName: "API",
+		prefix: "",
 		args: ["Failure:", payload],
 	});
-	assert.equal(entries[0].args[1], payload);
+	expect(entries[0]?.args[1]).toBe(payload);
 });
 
 test("color mode can be forced or disabled", () => {
-	assert.equal(createLevelColorizer(false)(Level.ERROR), "[ERROR]");
-	assert.match(createLevelColorizer(true)(Level.ERROR), /\x1b\[31m\[ERROR\]\x1b\[39m/);
+	expect(createLevelColorizer(false)(Level.ERROR)).toBe("[ERROR]");
+	expect(createLevelColorizer(true)(Level.ERROR)).toMatch(/\x1b\[31m\[ERROR\]\x1b\[39m/);
 });
 
 test("console formatting protects metadata and preserves placeholders", () => {
-	assert.deepEqual(formatConsoleArguments("[INFO] 100%", ["Port %d", 3000]), ["[INFO] 100%% Port %d", 3000]);
-	assert.deepEqual(formatConsoleArguments("[INFO]", []), ["[INFO]"]);
+	expect(formatConsoleArguments("[INFO] 100%", ["Port %d", 3000])).toStrictEqual(["[INFO] 100%% Port %d", 3000]);
+	expect(formatConsoleArguments("[INFO]", [])).toStrictEqual(["[INFO]"]);
 });
 
 test("DEBUG is opt-in and recognizes disabled values", () => {
-	const previous = process.env.DEBUG;
+	const previous = Bun.env.DEBUG;
 	try {
-		process.env.DEBUG = "true";
-		assert.equal(new Logger().level, Level.INFO);
-		assert.equal(new Logger({ useDebugEnv: true, level: Level.ERROR }).level, Level.DEBUG);
+		Bun.env.DEBUG = "true";
+		expect(new Logger().level).toBe(Level.INFO);
+		expect(new Logger({ useDebugEnv: true, level: Level.ERROR }).level).toBe(Level.DEBUG);
 		for (const value of ["", " FALSE ", "off", "0"]) {
-			process.env.DEBUG = value;
-			assert.equal(new Logger({ useDebugEnv: true }).level, Level.INFO);
+			Bun.env.DEBUG = value;
+			expect(new Logger({ useDebugEnv: true }).level).toBe(Level.INFO);
 		}
 	} finally {
-		if (previous === undefined) delete process.env.DEBUG;
-		else process.env.DEBUG = previous;
+		if (previous === undefined) delete Bun.env.DEBUG;
+		else Bun.env.DEBUG = previous;
 	}
 });
 
 test("timestamp defaults and daylight saving offsets", () => {
-	assert.equal(new Logger({ showTimestamp: { timeZone: "UTC" } }).showTimestamp, true);
+	expect(new Logger({ showTimestamp: { timeZone: "UTC" } }).showTimestamp).toBe(true);
 	const formatter = createTimestampFormatter({ format: "iso", timeZone: "America/New_York" });
-	assert.equal(formatter?.(new Date("2026-01-01T12:00:00.000Z")), "2026-01-01T07:00:00.000-05:00");
-	assert.equal(formatter?.(new Date("2026-07-01T12:00:00.000Z")), "2026-07-01T08:00:00.000-04:00");
+	expect(formatter?.(new Date("2026-01-01T12:00:00.000Z"))).toBe("2026-01-01T07:00:00.000-05:00");
+	expect(formatter?.(new Date("2026-07-01T12:00:00.000Z"))).toBe("2026-07-01T08:00:00.000-04:00");
 });
