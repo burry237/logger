@@ -19,10 +19,13 @@ It gives you control over what gets logged and how it looks, without requiring a
 The package is ESM-only. Choose your preferred registry:
 
 ```sh
-# jsr
-npx jsr add @burry/logger
+# JSR (Bun)
+bunx jsr add @burry/logger
 
-# npm
+# npm registry (Bun)
+bun add @burry/logger
+
+# npm users
 npm i @burry/logger
 ```
 
@@ -160,14 +163,14 @@ The target runtimes are Node.js, Bun and Deno. Deno may require environment
 permissions when using DEBUG or detecting terminal colors. Runtime compatibility
 should only be marked on JSR after verification.
 
-Use Node.js 22.13+ for the source tests:
+Use a recent Bun version with the built-in type checker for development:
 
 ```sh
-npm install
-npm test
-npm run typecheck
-npm run build
-npx jsr publish --dry-run
+bun install
+bun check
+bun test
+bun run build
+bun run jsr:check
 ```
 
 The JSR dry run must pass without using `--allow-slow-types`.

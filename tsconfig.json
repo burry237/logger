@@ -1,7 +1,7 @@
 {
 	"compilerOptions": {
 		"types": [
-			"node"
+			"bun"
 		],
 		"allowImportingTsExtensions": true,
 		"strict": true,
@@ -10,7 +10,8 @@
 		"verbatimModuleSyntax": true,
 		"moduleResolution": "bundler",
 		"module": "esnext",
-		"noEmit": true
+		"noEmit": true,
+		"target": "ESNext"
 	},
 	"include": [
 		"src",

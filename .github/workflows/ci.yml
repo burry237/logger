@@ -10,6 +10,21 @@ permissions:
   contents: read
 
 jobs:
+  bun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install
+      - run: bun check
+      - run: bun test
+      - run: bun run build
+      - run: bun examples/basic.ts
+      - run: bun examples/custom-sink.ts
+      - run: bun -e 'import { Logger } from "@burry/logger"; new Logger({ colors: false }).info("ESM build works")'
+
   node:
     runs-on: ubuntu-latest
     strategy:
@@ -17,23 +32,15 @@ jobs:
         node: [22, 24]
     steps:
       - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: npm install
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - run: node --input-type=module -e 'import { Logger } from "@burry/logger"; new Logger({ colors: false }).info("ESM build works")'
-
-  bun:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
       - run: bun install
-      - run: bun examples/basic.ts
-      - run: bun examples/custom-sink.ts
+      - run: bun run build
+      - run: node --input-type=module -e 'import { Logger } from "@burry/logger"; new Logger({ colors: false }).info("ESM build works")'
 
   jsr:
     runs-on: ubuntu-latest

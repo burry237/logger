@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test, spyOn, afterEach, mock } from "bun:test";
 import assert from "node:assert/strict";
 import { Logger, Level, type LogEntry, type LogSink } from "../src/index.ts";
 import { createTimestampFormatter } from "../src/internal/timestamp.ts";
@@ -6,27 +6,29 @@ import { getFileNameFromPath } from "../src/internal/fs.ts";
 import { createLevelColorizer } from "../src/internal/output/colors.ts";
 import { formatConsoleArguments } from "../src/internal/output/arguments.ts";
 
+afterEach(() => { mock.restore(); });
+
 test("default level is INFO and timestamps are enabled", () => {
 	const logger = new Logger();
 	assert.equal(logger.level, Level.INFO);
 	assert.equal(logger.showTimestamp, true);
 });
 
-test("severity filtering and native console arguments", (t) => {
-	const debug = t.mock.method(console, "debug", () => {});
-	const info = t.mock.method(console, "info", () => {});
-	const warn = t.mock.method(console, "warn", () => {});
-	const error = t.mock.method(console, "error", () => {});
+test("severity filtering and native console arguments", () => {
+	const debug = spyOn(console, "debug").mockImplementation(() => {});
+	const info = spyOn(console, "info").mockImplementation(() => {});
+	const warn = spyOn(console, "warn").mockImplementation(() => {});
+	const error = spyOn(console, "error").mockImplementation(() => {});
 	const logger = new Logger({ level: Level.WARN, showTimestamp: false, moduleName: "App", prefix: "test", colors: false });
 	logger.debug("hidden");
 	logger.info("hidden");
 	logger.warn("visible");
 	const failure = new Error("failure");
 	logger.error(failure);
-	assert.equal(debug.mock.callCount(), 0);
-	assert.equal(info.mock.callCount(), 0);
-	assert.deepEqual(warn.mock.calls[0].arguments, ["[WARN] [App] test visible"]);
-	assert.deepEqual(error.mock.calls[0].arguments, ["%s", "[ERROR] [App] test", failure]);
+	assert.equal(debug.mock.calls.length, 0);
+	assert.equal(info.mock.calls.length, 0);
+	assert.deepEqual(warn.mock.calls[0], ["[WARN] [App] test visible"]);
+	assert.deepEqual(error.mock.calls[0], ["%s", "[ERROR] [App] test", failure]);
 });
 
 test("ISO and Unix timestamps describe the same instant", () => {
