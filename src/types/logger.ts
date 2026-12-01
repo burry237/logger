@@ -1,4 +1,8 @@
-/** Contracts for structured log entries and pluggable output. */
+/**
+ * Contracts for structured log entries and pluggable output.
+ *
+ * @module
+ */
 import type { Level } from "./enums.ts";
 
 /** A log message before any output-specific formatting. */

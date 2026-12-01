@@ -1,3 +1,9 @@
+/**
+ * Main logger class and public logging API.
+ *
+ * @module
+ */
+
 import { resolveLevel } from "../internal/levels.ts";
 import { isEnabled } from "../internal/levels.ts";
 import { getFileNameFromPath } from "../internal/fs.ts";
