@@ -2,13 +2,36 @@
 	"name": "@burry/logger",
 	"version": "1.0.0",
 	"license": "MIT",
+	"devDependencies": {
+		"jsr": "^0.14.3",
+		"tsdown": "^0.23.7",
+		"typescript": "^7.0.2",
+		"@types/bun": "^1.4.0"
+	},
+	"type": "module",
+	"scripts": {
+		"build": "bun run --bun tsdown",
+		"test": "bun test",
+		"typecheck": "bun check",
+		"fmt": "bun fmt",
+		"lint": "bun lint",
+		"jsr:check": "bunx jsr publish --dry-run"
+	},
+	"files": [
+		"dist"
+	],
+	"types": "./dist/index.d.cts",
 	"dependencies": {
 		"picocolors": "^1.1.1"
 	},
-	"devDependencies": {
-		"@types/node": "^26.6.11",
-		"jsr": "^0.14.3",
-		"tsdown": "^0.23.7",
-		"typescript": "^7.0.2"
+	"description": "A lightweight, typed logger with customizable timestamps, colors and output.",
+	"main": "./dist/index.cjs",
+	"module": "./dist/index.mjs",
+	"exports": {
+		".": {
+			"import": "./dist/index.mjs",
+			"require": "./dist/index.cjs"
+		},
+		"./package.json": "./package.json"
 	}
 }

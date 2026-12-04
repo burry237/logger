@@ -16,13 +16,16 @@ It gives you control over what gets logged and how it looks, without requiring a
 
 ## 📦 Installation
 
-Choose your preferred registry:
+The package is ESM-only. Choose your preferred registry:
 
 ```sh
-# jsr
-npx jsr add @burry/logger
+# JSR (Bun)
+bunx jsr add @burry/logger
 
-# npm
+# npm registry (Bun)
+bun add @burry/logger
+
+# npm users
 npm i @burry/logger
 ```
 
@@ -31,7 +34,6 @@ npm i @burry/logger
 Getting started is as simple as creating a `Logger` instance:
 
 ```ts
-// CJS: const { Logger, Level } = require("@burry/logger");
 import { Level, Logger } from "@burry/logger";
 
 const logger = new Logger({
@@ -51,6 +53,8 @@ logger.error("Something went wrong!");
 - ⚙️ Four log levels: `DEBUG`, `INFO`, `WARN`, and `ERROR`.
 - 🧑‍🔧 Customizable timestamps with locale and time zone support.
 - 👌 Custom prefixes and module names.
+- 🎨 ANSI colors via picocolors, with automatic detection and manual control.
+- 🔌 Pluggable output through the typed LogSink interface.
 - ⚠️ Support for the `DEBUG` environment variable.
 - 👮 Fully typed with TypeScript.
 
@@ -80,11 +84,99 @@ The available formats are:
 
 You can also specify a locale, a time zone, and a 12-hour or 24-hour clock format.
 
+### Timestamp configuration
+
+```ts
+import { Logger } from "@burry/logger";
+
+const logger = new Logger({
+  showTimestamp: {
+    format: "datetime",
+    locale: "es-EC",
+    timeZone: "America/Guayaquil",
+    timeFormat: "24-hour",
+  },
+  moduleUrl: import.meta.url,
+  prefix: "API",
+});
+
+logger.info("Server started");
+```
+
+Timestamps are enabled by default. ISO uses the configured time zone
+(or the system zone); use `timeZone: "UTC"` for UTC. Unix output is
+always milliseconds since the epoch.
+
+## 🎨 Colors
+
+`colors: "auto"` (default) follows picocolors' terminal detection.
+Use `colors: true` to force ANSI colors or `colors: false` for plain text.
+The default console sink colors severity labels: gray for debug, cyan for
+info, yellow for warnings and red for errors.
+
+## 🔌 Custom output
+
+Implement the small `LogSink` interface to receive structured log entries.
+The logger handles severity filtering before passing entries to the sink.
+Custom sinks are synchronous and control their own formatting and colors.
+
+```ts
+import { Logger, Level, type LogEntry, type LogSink } from "@burry/logger";
+
+const entries: LogEntry[] = [];
+const sink: LogSink = {
+  write(entry: LogEntry): void {
+    entries.push(entry);
+  },
+};
+
+const logger = new Logger({ sink, level: Level.DEBUG });
+logger.info("Connected", { port: 3000 });
+console.log(entries);
+```
+
+## Public options
+
+| Option | Type | Default |
+| --- | --- | --- |
+| level | Level | Level.INFO |
+| showTimestamp | boolean or LoggerTimestamp | true |
+| moduleName | string | inferred from moduleUrl, or empty |
+| moduleUrl | string | unset |
+| prefix | string | empty |
+| useDebugEnv | boolean | false |
+| colors | ColorMode | "auto" |
+| sink | LogSink | built-in console sink |
+
+The `Logger` also exposes `log(level, ...args)`, `isEnabled(level)`,
+`showTimestamp` and `getTimestamp()`.
+
 ## ⚠️ Debug mode
 
-The logger can use the `DEBUG` environment variable to enable debugging.
+Set `useDebugEnv: true` to let the `DEBUG` environment variable enable debugging.
 
 Values such as `false`, `0`, and `off` are treated as disabled, regardless of capitalization.
+
+## Development
+
+The target runtimes are Node.js, Bun and Deno. Deno may require environment
+permissions when using DEBUG or detecting terminal colors. Runtime compatibility
+should only be marked on JSR after verification.
+
+Use a recent Bun version with the built-in type checker for development:
+
+```sh
+bun install
+bun check
+bun test
+bun run build
+bun run jsr:check
+```
+
+The JSR dry run must pass without using `--allow-slow-types`.
+When releasing, configure trusted publishing through GitHub Actions for
+provenance, and add the package description and verified runtime compatibility
+in the JSR package settings.
 
 ## License
 

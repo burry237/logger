@@ -1,14 +1,21 @@
 {
-    "compilerOptions": {
-        "types": ["node"],
-        "allowImportingTsExtensions": true,
-        "strict": true,
-        "strictNullChecks": true,
-        "alwaysStrict": true,
-        "verbatimModuleSyntax": true,
-        "moduleResolution": "bundler",
-        "module": "esnext",
-        "noEmit": true
-    },
-    "include": ["src"]
+	"compilerOptions": {
+		"types": [
+			"bun"
+		],
+		"allowImportingTsExtensions": true,
+		"strict": true,
+		"strictNullChecks": true,
+		"alwaysStrict": true,
+		"verbatimModuleSyntax": true,
+		"moduleResolution": "bundler",
+		"module": "esnext",
+		"noEmit": true,
+		"target": "ESNext"
+	},
+	"include": [
+		"src",
+		"tests",
+		"examples"
+	]
 }

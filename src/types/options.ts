@@ -6,6 +6,7 @@
  */
 
 import type { Level } from "./enums.ts";
+import type { ColorMode, LogSink } from "./logger.ts";
 
 /**
  * Available timestamp formats.
@@ -62,7 +63,7 @@ export interface LoggerTimestamp {
 	 *
 	 * @default "iso"
 	 */
-	format: TimestampFormat;
+	format?: TimestampFormat;
 	/**
 	 * Locale used to format the timestamp.
 	 *
@@ -75,8 +76,22 @@ export interface LoggerTimestamp {
 	timeZone?: TimestampTimeZone;
 }
 
-/** Configuration options for the logger. */
+/**
+ * Configuration options for the logger.
+ *
+ * @example
+ * ```ts
+ * const options: LoggerOptions = {
+ *   showTimestamp: { format: "iso", timeZone: "UTC" },
+ *   colors: false,
+ * };
+ * ```
+ */
 export interface LoggerOptions {
+	/** ANSI colors for console output. Defaults to auto detection. */
+	colors?: ColorMode;
+	/** Custom output destination. Defaults to the console. */
+	sink?: LogSink;
 	/** Whether to take the debug environment variable into account. */
 	useDebugEnv?: boolean;
 	/**
