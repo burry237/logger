@@ -20,15 +20,18 @@
 	"files": [
 		"dist"
 	],
-	"exports": {
-		".": {
-			"types": "./dist/index.d.ts",
-			"import": "./dist/index.js"
-		}
-	},
-	"types": "./dist/index.d.ts",
+	"types": "./dist/index.d.cts",
 	"dependencies": {
 		"picocolors": "^1.1.1"
 	},
-	"description": "A lightweight, typed logger with customizable timestamps, colors and output."
+	"description": "A lightweight, typed logger with customizable timestamps, colors and output.",
+	"main": "./dist/index.cjs",
+	"module": "./dist/index.mjs",
+	"exports": {
+		".": {
+			"import": "./dist/index.mjs",
+			"require": "./dist/index.cjs"
+		},
+		"./package.json": "./package.json"
+	}
 }
