@@ -4,8 +4,10 @@ import type { ColorMode } from "../../types/logger.ts";
 
 type Colorize = (text: string) => string;
 
-/** Creates a severity-label formatter using picocolors. */
-export function createLevelColorizer(mode: ColorMode = "auto"): (level: Level) => string {
+export type LevelColorizer = (level: Level, text: string) => string;
+
+/** Creates a severity-based text colorizer using picocolors. */
+export function createLevelColorizer(mode: ColorMode = "auto"): LevelColorizer {
 	const colors = pc.createColors(mode === "auto" ? pc.isColorSupported : mode);
 	const palette: Record<Level, Colorize> = {
 		[Level.DEBUG]: colors.gray,
@@ -13,5 +15,5 @@ export function createLevelColorizer(mode: ColorMode = "auto"): (level: Level) =
 		[Level.WARN]: colors.yellow,
 		[Level.ERROR]: colors.red,
 	};
-	return (level: Level): string => palette[level](`[${level.toUpperCase()}]`);
+	return (level: Level, text: string): string => palette[level](text);
 }

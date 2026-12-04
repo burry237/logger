@@ -4,6 +4,7 @@ import { createTimestampFormatter } from "../src/internal/timestamp.ts";
 import { getFileNameFromPath } from "../src/internal/fs.ts";
 import { createLevelColorizer } from "../src/internal/output/colors.ts";
 import { formatConsoleArguments } from "../src/internal/output/arguments.ts";
+import { ConsoleSink } from "../src/internal/output/console.ts";
 
 afterEach(() => {
 	mock.restore();
@@ -88,8 +89,35 @@ test("custom sinks receive structured entries and unmodified objects", () => {
 });
 
 test("color mode can be forced or disabled", () => {
-	expect(createLevelColorizer(false)(Level.ERROR)).toBe("[ERROR]");
-	expect(createLevelColorizer(true)(Level.ERROR)).toMatch(/\x1b\[31m\[ERROR\]\x1b\[39m/);
+	expect(createLevelColorizer(false)(Level.ERROR, "[ERROR]")).toBe("[ERROR]");
+	expect(createLevelColorizer(true)(Level.ERROR, "[ERROR]")).toMatch(/\x1b\[31m\[ERROR\]\x1b\[39m/);
+});
+
+test("console colors timestamp and module name according to severity", () => {
+	const levels = [
+		[Level.DEBUG, 90],
+		[Level.INFO, 36],
+		[Level.WARN, 33],
+		[Level.ERROR, 31],
+	] as const;
+	const timestamp = "2026-11-25T05:39:34.338Z";
+	for (const [level, code] of levels) {
+		const output = spyOn(console, level).mockImplementation(() => {});
+		const entry: LogEntry = {
+			level,
+			timestamp,
+			moduleName: "App",
+			prefix: "test",
+			args: ["message"],
+		};
+		const header = `[${timestamp}] [${level.toUpperCase()}] [App]`;
+		new ConsoleSink(true).write(entry);
+		expect(output).toHaveBeenLastCalledWith(`\x1b[${code}m${header}\x1b[39m test message`);
+		new ConsoleSink(false).write(entry);
+		expect(output).toHaveBeenLastCalledWith(`${header} test message`);
+		new ConsoleSink(true).write({ ...entry, timestamp: null, moduleName: "", prefix: "" });
+		expect(output).toHaveBeenLastCalledWith(`\x1b[${code}m[${level.toUpperCase()}]\x1b[39m message`);
+	}
 });
 
 test("console formatting protects metadata and preserves placeholders", () => {
