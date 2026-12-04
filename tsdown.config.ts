@@ -4,5 +4,15 @@ export default defineConfig({
 	entry: "./src/index.ts",
 	format: ["esm", "cjs"],
 	exports: true, 
-	dts: true,
+	outputOptions: {
+		comments: {
+			jsdoc: false
+		}
+	},
+
+	dts: {
+		compilerOptions: {
+			removeComments: false,
+		}
+	},
 });
