@@ -94,3 +94,22 @@ test("file output rejects non-file URLs", () => {
 	expect(() => new Logger({ file: new URL("https://example.com/app.log"), sink })).toThrow(TypeError);
 	expect(() => new Logger({ file: "https://example.com/app.log", sink })).toThrow(TypeError);
 });
+
+test("ambiguous file URL queries, fragments and other schemes are rejected", () => {
+	for (const file of [
+		"mailto:log@example.com",
+		"data:text/plain,logs",
+		new URL("file:///app.log?version=1"),
+		"file:///app.log#section",
+	]) {
+		expect(() => new Logger({ file, sink })).toThrow(TypeError);
+	}
+});
+
+test("history copies the argument array and entry metadata", () => {
+	const logger = new Logger({ sink, history: 1 });
+	logger.info("original");
+	const entry = logger.getHistory()[0]!;
+	(entry.args as unknown[])[0] = "changed";
+	expect(logger.getHistory()[0]?.args[0]).toBe("original");
+});
