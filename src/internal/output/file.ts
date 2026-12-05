@@ -14,9 +14,17 @@ export class FileSink implements LogSink {
 			throw new TypeError("Log file path must not be empty");
 		}
 		if (typeof path !== "string" || /^file:/i.test(path)) {
-			this.#path = fileURLToPath(path);
+			const url = typeof path === "string" ? new URL(path) : path;
+			if (url.protocol !== "file:") {
+				throw new TypeError("Log file URL must use the file: protocol");
+			}
+			if (url.search || url.hash) {
+				throw new TypeError("Log file URL must not contain a query or fragment");
+			}
+			this.#path = fileURLToPath(url);
 		} else {
-			if (/^[a-z][a-z0-9+.-]*:/i.test(path) && path.includes("://") && !/^[a-z]:/i.test(path)) {
+			// A single-letter scheme can be a Windows drive, including drive-relative paths.
+			if (/^[a-z][a-z0-9+.-]*:/i.test(path) && !/^[a-z]:/i.test(path)) {
 				throw new TypeError("Log file URL must use the file: protocol");
 			}
 			this.#path = resolve(path);
