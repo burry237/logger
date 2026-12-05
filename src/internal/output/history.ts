@@ -3,8 +3,7 @@ import type { LogEntry, LogSink } from "../../types/logger.ts";
 
 /** Bounded, insertion-ordered history for a single logger. */
 export class HistorySink implements LogSink {
-	#entries = new Map<number, LogEntry>();
-	#next = 0;
+	#entries = new Map<symbol, LogEntry>();
 	#limit: number;
 
 	constructor(limit: number) {
@@ -15,7 +14,7 @@ export class HistorySink implements LogSink {
 	}
 
 	write(entry: LogEntry): void {
-		this.#entries.set(this.#next++, { ...entry, args: [...entry.args] });
+		this.#entries.set(Symbol(), { ...entry, args: [...entry.args] });
 		if (this.#entries.size > this.#limit) {
 			const oldest = this.#entries.keys().next();
 			if (!oldest.done) this.#entries.delete(oldest.value);
@@ -30,6 +29,5 @@ export class HistorySink implements LogSink {
 
 	clear(): void {
 		this.#entries.clear();
-		this.#next = 0;
 	}
 }
