@@ -16,7 +16,7 @@ export class FileSink implements LogSink {
 		if (typeof path !== "string" || /^file:/i.test(path)) {
 			this.#path = fileURLToPath(path);
 		} else {
-			if (/^[a-z][a-z\\d+.-]*:\\/\\//i.test(path) && !/^[a-z]:[\\\\/]/i.test(path)) {
+			if (/^[a-z][a-z0-9+.-]*:/i.test(path) && path.includes("://") && !/^[a-z]:/i.test(path)) {
 				throw new TypeError("Log file URL must use the file: protocol");
 			}
 			this.#path = resolve(path);
