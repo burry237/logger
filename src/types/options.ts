@@ -94,8 +94,8 @@ export interface LoggerOptions {
 	sink?: LogSink;
 	/** Retain enabled logs in memory. True retains 1000 entries; a positive integer sets the limit. False or zero disables history. */
 	history?: boolean | number;
-	/** Optional path to an append-only UTF-8 log file. Parent directories are created as needed. */
-	file?: string;
+	/** Optional filesystem path or file: URL to an append-only UTF-8 log file. Parent directories are created as needed. */
+	file?: string | URL;
 	/** Whether to take the debug environment variable into account. */
 	useDebugEnv?: boolean;
 	/**
