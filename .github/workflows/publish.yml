@@ -1,0 +1,119 @@
+name: Publish packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      registry:
+        description: Registry to publish to
+        type: choice
+        default: both
+        options:
+          - both
+          - npm
+          - jsr
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-packages
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Verify release source and manifests
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const npm = JSON.parse(readFileSync('package.json', 'utf8'));
+          const jsr = JSON.parse(readFileSync('jsr.json', 'utf8'));
+          if (npm.name !== '@velisx/logger' || jsr.name !== '@burry/logger' || npm.version !== jsr.version) {
+            throw new Error('Unexpected package names or mismatched versions');
+          }
+          if (!/^\d+\.\d+\.\d+$/.test(npm.version)) {
+            throw new Error('Only stable versions are supported by this workflow');
+          }
+          if (process.env.GITHUB_EVENT_NAME === 'release' && process.env.GITHUB_REF_NAME !== 'v' + npm.version) {
+            throw new Error('Release tag must match the package version');
+          }
+          if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && process.env.GITHUB_REF !== 'refs/heads/main') {
+            throw new Error('Manual publishing must run from main');
+          }
+          JS
+      - run: bun install
+      - run: bun run typecheck
+      - run: bun test
+      - name: Verify JSR package
+        if: github.event_name == 'release' || inputs.registry != 'npm'
+        run: bun run jsr:check
+      - name: Build npm distribution
+        if: github.event_name == 'release' || inputs.registry != 'jsr'
+        run: bun run build
+      - name: Pack npm distribution
+        if: github.event_name == 'release' || inputs.registry != 'jsr'
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm-package"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/npm-package"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'release' || inputs.registry != 'jsr'
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/npm-package/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  npm:
+    name: Publish to npm
+    needs: validate
+    if: github.event_name == 'release' || inputs.registry != 'jsr'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+          path: package
+      - name: Publish with OIDC
+        run: npm publish ./package/*.tgz --access public --ignore-scripts --registry=https://registry.npmjs.org
+
+  jsr:
+    name: Publish to JSR
+    needs: validate
+    if: github.event_name == 'release' || inputs.registry != 'npm'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Publish with OIDC
+        run: npx --yes jsr@0.14.3 publish
