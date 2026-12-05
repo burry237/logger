@@ -9,6 +9,8 @@ import { isEnabled } from "../internal/levels.ts";
 import { getFileNameFromPath } from "../internal/fs.ts";
 import { createTimestampFormatter, type TimestampFormatter } from "../internal/timestamp.ts";
 import { ConsoleSink } from "../internal/output/console.ts";
+import { HistorySink } from "../internal/output/history.ts";
+import { FileSink } from "../internal/output/file.ts";
 import { Level } from "../types/enums.ts";
 import type { LoggerOptions } from "../types/options.ts";
 import type { LogEntry, LogSink } from "../types/logger.ts";
@@ -34,6 +36,8 @@ export class Logger {
 	level: Level;
 	#formatter: TimestampFormatter | null;
 	#sink: LogSink;
+	#history: HistorySink | null;
+	#file: FileSink | null;
 
 	/** Creates a logger with optional configuration. */
 	constructor(options: LoggerOptions = {}) {
@@ -43,6 +47,21 @@ export class Logger {
 			(options.moduleUrl ? getFileNameFromPath(options.moduleUrl) : "");
 		this.#formatter = createTimestampFormatter(options.showTimestamp);
 		this.#sink = options.sink ?? new ConsoleSink(options.colors);
+		const limit = options.history === true ? 1000 : options.history;
+		this.#history = typeof limit === "number" && limit !== 0
+			? new HistorySink(limit)
+			: null;
+		this.#file = options.file === undefined ? null : new FileSink(options.file);
+	}
+
+	/** Returns retained entries in chronological order, optionally filtered by exact severity. */
+	getHistory(level?: Level): LogEntry[] {
+		return this.#history?.getEntries(level) ?? [];
+	}
+
+	/** Clears retained entries without affecting the log file. */
+	clearHistory(): void {
+		this.#history?.clear();
 	}
 
 	/** Whether timestamps are enabled. */
@@ -85,7 +104,9 @@ export class Logger {
 			prefix: this.prefix,
 			args,
 		};
+		this.#history?.write(entry);
 		this.#sink.write(entry);
+		this.#file?.write(entry);
 	}
 
 	/** Logs diagnostic information. */

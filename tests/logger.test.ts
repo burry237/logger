@@ -147,3 +147,17 @@ test("timestamp defaults and daylight saving offsets", () => {
 	expect(formatter?.(new Date("2026-01-01T12:00:00.000Z"))).toBe("2026-01-01T07:00:00.000-05:00");
 	expect(formatter?.(new Date("2026-07-01T12:00:00.000Z"))).toBe("2026-07-01T08:00:00.000-04:00");
 });
+
+test("explicit 24-hour time never displays midnight as 24:00", () => {
+	const formatter = createTimestampFormatter({
+		format: "time", locale: "en-US", timeZone: "UTC", timeFormat: "24-hour",
+	});
+	expect(formatter?.(new Date("2026-01-01T00:00:00Z"))).toBe("00:00:00");
+});
+
+test("unknown and inherited property names are not valid severity levels", () => {
+	const logger = new Logger();
+	for (const level of ["unknown", "constructor", "__proto__"]) {
+		expect(logger.isEnabled(level as Level)).toBe(false);
+	}
+});
