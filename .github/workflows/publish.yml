@@ -115,5 +115,10 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install
       - name: Publish with OIDC
         run: npx --yes jsr@0.14.3 publish
