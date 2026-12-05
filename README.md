@@ -1,145 +1,53 @@
 # @burry/logger
 
-[![npm version](https://img.shields.io/npm/v/@burry/logger?logo=npm)](https://www.npmjs.com/package/@burry/logger)
+**Small logger. Clear output. Full control.**
+
+A lightweight, typed logger for JavaScript and TypeScript, built for server-side
+applications, scripts and tools.
+
 [![JSR](https://jsr.io/badges/@burry/logger)](https://jsr.io/@burry/logger)
 [![JSR Score](https://jsr.io/badges/@burry/logger/score)](https://jsr.io/@burry/logger)
-[![GitHub stars](https://img.shields.io/github/stars/burry237/logger?logo=github)](https://github.com/burry237/logger)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/burry237/logger)
+[![npm](https://img.shields.io/npm/v/%40burry%2Flogger?style=flat-square&logo=npm&label=npm&color=CB3837)](https://www.npmjs.com/package/@burry/logger)
+[![TypeScript](https://img.shields.io/badge/TypeScript-typed-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![License](https://img.shields.io/github/license/burry237/logger?style=flat-square&color=8B5CF6)](./LICENSE)
 
-A simple and lightweight logger for JavaScript and TypeScript.
+[Install](#installation) · [Quick start](#quick-start) · [Configuration](#configuration) · [API](#api) · [Development](#development)
 
-## Introduction
+> This README documents the upcoming **1.1.0** API. Registry availability may
+> differ from the development branch.
 
-`@burry/logger` is an easy-to-use logger that helps you keep your application logs clean, readable, and organized.
+## Installation
 
-It gives you control over what gets logged and how it looks, without requiring a complicated setup.
+### JSR
 
-## 📦 Installation
+Choose your package manager:
 
-The package is ESM-only. Choose your preferred registry:
+| Package manager | Command |
+| --- | --- |
+| Bun | `bunx jsr add @burry/logger` |
+| npm | `npx jsr add @burry/logger` |
+| Deno | `deno add jsr:@burry/logger` |
+| pnpm 10.9+ | `pnpm add jsr:@burry/logger` |
+| Yarn 4.9+ | `yarn add jsr:@burry/logger` |
 
-```sh
-# JSR (Bun)
-bunx jsr add @burry/logger
+For older pnpm or Yarn versions, use `pnpm dlx jsr add @burry/logger` or
+`yarn dlx jsr add @burry/logger`. See the [JSR installation guide](https://jsr.io/docs/using-packages).
 
-# npm registry (Bun)
-bun add @burry/logger
+### npm registry
 
-# npm users
-npm i @burry/logger
-```
+When the desired version is available on npm:
 
-## 🚀 Usage
+| Package manager | Command |
+| --- | --- |
+| Bun | `bun add @burry/logger` |
+| npm | `npm install @burry/logger` |
+| pnpm | `pnpm add @burry/logger` |
+| Yarn | `yarn add @burry/logger` |
+| Deno | `deno add npm:@burry/logger` |
 
-Getting started is as simple as creating a `Logger` instance:
+JSR distributes ESM; the npm build targets ESM and CommonJS.
 
-```ts
-import { Level, Logger } from "@burry/logger";
-
-const logger = new Logger({
-	level: Level.DEBUG,
-	showTimestamp: true,
-	moduleName: "App",
-});
-
-logger.debug("Debugging...");
-logger.info("Application started!");
-logger.warn("Something might be wrong.");
-logger.error("Something went wrong!");
-```
-
-## ⭐ Features
-
-- ⚙️ Four log levels: `DEBUG`, `INFO`, `WARN`, and `ERROR`.
-- 🧑‍🔧 Customizable timestamps with locale and time zone support.
-- 👌 Custom prefixes and module names.
-- 🎨 ANSI colors via picocolors, with automatic detection and manual control.
-- 🔌 Pluggable output through the typed LogSink interface.
-- 💾 Optional bounded in-memory history and append-only file output.
-- ⚠️ Support for the `DEBUG` environment variable.
-- 👮 Fully typed with TypeScript.
-
-## ⚙️ Log levels
-
-There are four available log levels, ordered from lowest to highest severity.
-
-| Level   | Logs                     |
-| ------- | ------------------------ |
-| `DEBUG` | Debug, info, warn, error |
-| `INFO`  | Info, warn, error        |
-| `WARN`  | Warn, error              |
-| `ERROR` | Error                    |
-
-By default, the logger uses `Level.INFO`.
-
-## 🕒 Timestamps
-
-You can choose whether to display timestamps and customize their format.
-
-The available formats are:
-
-- `iso` — ISO 8601 date and time.
-- `time` — Time only.
-- `datetime` — Date and time.
-- `unix` — Unix timestamp in milliseconds.
-
-You can also specify a locale, a time zone, and a 12-hour or 24-hour clock format.
-
-### Timestamp configuration
-
-```ts
-import { Logger } from "@burry/logger";
-
-const logger = new Logger({
-  showTimestamp: {
-    format: "datetime",
-    locale: "es-EC",
-    timeZone: "America/Guayaquil",
-    timeFormat: "24-hour",
-  },
-  moduleUrl: import.meta.url,
-  prefix: "API",
-});
-
-logger.info("Server started");
-```
-
-Timestamps are enabled by default. ISO uses the configured time zone
-(or the system zone); use `timeZone: "UTC"` for UTC. Unix output is
-always milliseconds since the epoch.
-
-## 🎨 Colors
-
-`colors: "auto"` (default) follows picocolors' terminal detection.
-Use `colors: true` to force ANSI colors or `colors: false` for plain text.
-The default console sink colors severity labels: gray for debug, cyan for
-info, yellow for warnings and red for errors.
-
-## 🔌 Custom output
-
-Implement the small `LogSink` interface to receive structured log entries.
-The logger handles severity filtering before passing entries to the sink.
-Custom sinks are synchronous and control their own formatting and colors.
-
-```ts
-import { Logger, Level, type LogEntry, type LogSink } from "@burry/logger";
-
-const entries: LogEntry[] = [];
-const sink: LogSink = {
-  write(entry: LogEntry): void {
-    entries.push(entry);
-  },
-};
-
-const logger = new Logger({ sink, level: Level.DEBUG });
-logger.info("Connected", { port: 3000 });
-console.log(entries);
-```
-
-## 💾 Files and history
-
-File output and in-memory history are both opt-in and can be used together
-with the default console or a custom sink:
+## Quick start
 
 ```ts
 import { Logger, Level } from "@burry/logger";
@@ -147,85 +55,173 @@ import { Logger, Level } from "@burry/logger";
 const logger = new Logger({
   level: Level.DEBUG,
   moduleName: "API",
+  showTimestamp: { format: "iso", timeZone: "UTC" },
+});
+
+logger.debug("Initializing...");
+logger.info("Listening on port %d", 3000);
+logger.warn("Cache unavailable");
+logger.error(new Error("Connection failed"));
+```
+
+Example output (without terminal colors):
+
+```text
+[2026-12-04T12:00:00.000Z] [DEBUG] [API] Initializing...
+[2026-12-04T12:00:00.000Z] [INFO] [API] Listening on port 3000
+[2026-12-04T12:00:00.000Z] [WARN] [API] Cache unavailable
+```
+
+## Features
+
+- **Typed by design** — public interfaces and enums for TypeScript.
+- **Four severity levels** — filter logs before they reach any destination.
+- **Custom timestamps** — ISO 8601, Unix milliseconds or localized dates and times.
+- **Terminal colors** — automatic detection or explicit control.
+- **Memory history** — bounded, per-logger storage.
+- **File output** — append-only text logs, with filesystem paths and file URLs.
+- **Custom sinks** — receive structured log entries.
+- **One runtime dependency** — picocolors.
+
+## Configuration
+
+| Option | Type | Default |
+| --- | --- | --- |
+| `level` | `Level` | `Level.INFO` |
+| `showTimestamp` | `boolean \| LoggerTimestamp` | `true` |
+| `moduleName` | `string` | inferred from moduleUrl, or empty |
+| `moduleUrl` | `string` | unset |
+| `prefix` | `string` | empty |
+| `useDebugEnv` | `boolean` | `false` |
+| `colors` | `boolean \| "auto"` | `"auto"` |
+| `sink` | `LogSink` | console |
+| `history` | `boolean \| number` | `false` |
+| `file` | `string \| URL` | unset |
+
+### Log levels
+
+| Level | Outputs |
+| --- | --- |
+| `Level.DEBUG` | debug, info, warn, error |
+| `Level.INFO` | info, warn, error |
+| `Level.WARN` | warn, error |
+| `Level.ERROR` | error |
+
+With `useDebugEnv: true`, a nonempty DEBUG environment variable enables debug
+logging unless its trimmed, case-insensitive value is false, off or 0.
+
+### Timestamps and colors
+
+```ts
+const logger = new Logger({
+  moduleUrl: import.meta.url,
+  prefix: "server",
+  colors: "auto",
+  showTimestamp: {
+    format: "datetime",
+    locale: "en-GB",
+    timeZone: "UTC",
+    timeFormat: "24-hour",
+  },
+});
+```
+
+| Timestamp format | Meaning |
+| --- | --- |
+| `iso` | ISO 8601, with the configured time zone offset |
+| `unix` | Milliseconds since the Unix epoch |
+| `time` | Localized time |
+| `datetime` | Localized date and time |
+
+Use `showTimestamp: false` to disable timestamps. Set `colors: true` to
+force ANSI colors or `false` to disable them.
+
+### Files and history
+
+```ts
+const logger = new Logger({
+  level: Level.DEBUG,
   history: 500,
-  file: "./logs/app.log",
+  file: new URL("./logs/app.log", import.meta.url),
 });
 
 logger.info("Server started");
 logger.error("Connection failed");
 
-console.log(logger.getHistory());
-console.log(logger.getHistory(Level.ERROR));
+const errors = logger.getHistory(Level.ERROR);
 logger.clearHistory();
 ```
 
-- `history: true` keeps the latest 1000 enabled entries. A positive safe integer
-  changes the limit; `false` or `0` disables it. Old entries are evicted first.
-- History is per instance, oldest first. Returned arrays and entry argument arrays
-  are copied, but logged objects are retained by reference. Clearing history
-  does not truncate the file.
-- `file` appends UTF-8 plain text without terminal color escapes, creates parent
-  directories as needed, and never truncates existing logs. It is resolved
-  relative to the working directory when the logger is created. You can also
-  use a `file:` URL object or URL string (remote URLs are not supported).
-- File writes are synchronous and I/O errors propagate to the caller.
-  No log rotation is performed; manage disk usage separately. Deno requires
-  file write permission. Avoid logging credentials or other secrets.
+History is opt-in. `true` retains the latest 1000 enabled entries; a positive
+safe integer specifies a different limit. Zero or false disables retention.
+Entries are returned oldest first. Entry metadata and argument arrays are copied,
+but nested argument objects remain references. Clearing history does not delete files.
 
-To resolve a log file relative to the current module instead of the working
-directory, use a file URL:
+File destinations accept relative and absolute paths, file URL objects and
+file URL strings. Relative paths use the working directory at construction;
+URLs can instead resolve relative to the module. Remote URLs, query strings
+and fragments on file URLs are not supported. Parent directories are created
+on write. Writes append UTF-8 text without ANSI color codes and are synchronous;
+I/O errors propagate. There is no built-in log rotation. Avoid logging secrets.
+
+### Custom sinks
 
 ```ts
-const logger = new Logger({
-  file: new URL("./logs/app.log", import.meta.url),
-});
+import { Logger, type LogEntry, type LogSink } from "@burry/logger";
+
+const sink: LogSink = {
+  write(entry: LogEntry): void {
+    // Forward a structured record to your own destination.
+    console.log(entry);
+  },
+};
+
+const logger = new Logger({ sink });
+logger.info("Connected", { port: 3000 });
 ```
 
-## Public options
+A custom sink replaces console output, not optional memory history or file output.
+Sinks are synchronous and control their own presentation.
 
-| Option | Type | Default |
-| --- | --- | --- |
-| level | Level | Level.INFO |
-| showTimestamp | boolean or LoggerTimestamp | true |
-| moduleName | string | inferred from moduleUrl, or empty |
-| moduleUrl | string | unset |
-| prefix | string | empty |
-| useDebugEnv | boolean | false |
-| colors | ColorMode | "auto" |
-| sink | LogSink | built-in console sink |
-| history | boolean or number | false |
-| file | string or URL | unset |
+## API
 
-The `Logger` also exposes `log(level, ...args)`, `isEnabled(level)`,
-`showTimestamp` and `getTimestamp()`.
+| Method or property | Description |
+| --- | --- |
+| `debug(...args)` | Diagnostic output |
+| `info(...args)` | Informational output |
+| `warn(...args)` | Warnings |
+| `error(...args)` | Errors |
+| `log(level, ...args)` | Log at a selected severity |
+| `isEnabled(level)` | Check the severity threshold |
+| `getTimestamp()` | Return the formatted current timestamp |
+| `showTimestamp` | Whether timestamps are enabled |
+| `getHistory(level?)` | Return retained entries, optionally by exact severity |
+| `clearHistory()` | Clear memory history |
 
-## ⚠️ Debug mode
-
-Set `useDebugEnv: true` to let the `DEBUG` environment variable enable debugging.
-
-Values such as `false`, `0`, and `off` are treated as disabled, regardless of capitalization.
+Public types: `LoggerOptions`, `LogEntry`, `LogSink`, `ColorMode`,
+`LoggerTimestamp`, `TimestampFormat`, `TimestampLocale`,
+`TimestampTimeFormat` and `TimestampTimeZone`.
 
 ## Development
 
-The target runtimes are Node.js, Bun and Deno. Deno may require environment
-permissions when using DEBUG or detecting terminal colors. Runtime compatibility
-should only be marked on JSR after verification.
-
-Use a recent Bun version with the built-in type checker for development:
+Target runtimes: Bun, Node.js and Deno. Deno may require environment and
+filesystem permissions. This is a server-side package, not a browser logger.
 
 ```sh
+git clone https://github.com/burry237/logger.git
+cd logger
+git switch next
 bun install
-bun check
+bun run typecheck
 bun test
 bun run build
 bun run jsr:check
 ```
 
-The JSR dry run must pass without using `--allow-slow-types`.
-When releasing, configure trusted publishing through GitHub Actions for
-provenance, and add the package description and verified runtime compatibility
-in the JSR package settings.
+Build and test before releasing. The JSR dry run should pass without
+`--allow-slow-types`. The npm prepack script builds the distribution before
+packing; the build generates the package exports.
 
 ## License
 
-Licensed under the MIT License.
+[MIT](./LICENSE).
