@@ -55,6 +55,7 @@ logger.error("Something went wrong!");
 - 👌 Custom prefixes and module names.
 - 🎨 ANSI colors via picocolors, with automatic detection and manual control.
 - 🔌 Pluggable output through the typed LogSink interface.
+- 💾 Optional bounded in-memory history and append-only file output.
 - ⚠️ Support for the `DEBUG` environment variable.
 - 👮 Fully typed with TypeScript.
 
@@ -135,6 +136,41 @@ logger.info("Connected", { port: 3000 });
 console.log(entries);
 ```
 
+## 💾 Files and history
+
+File output and in-memory history are both opt-in and can be used together
+with the default console or a custom sink:
+
+```ts
+import { Logger, Level } from "@burry/logger";
+
+const logger = new Logger({
+  level: Level.DEBUG,
+  moduleName: "API",
+  history: 500,
+  file: "./logs/app.log",
+});
+
+logger.info("Server started");
+logger.error("Connection failed");
+
+console.log(logger.getHistory());
+console.log(logger.getHistory(Level.ERROR));
+logger.clearHistory();
+```
+
+- `history: true` keeps the latest 1000 enabled entries. A positive safe integer
+  changes the limit; `false` or `0` disables it. Old entries are evicted first.
+- History is per instance, oldest first. Returned arrays and entry argument arrays
+  are copied, but logged objects are retained by reference. Clearing history
+  does not truncate the file.
+- `file` appends UTF-8 plain text without terminal color escapes, creates parent
+  directories as needed, and never truncates existing logs. It is resolved
+  relative to the working directory when the logger is created.
+- File writes are synchronous and I/O errors propagate to the caller.
+  No log rotation is performed; manage disk usage separately. Deno requires
+  file write permission. Avoid logging credentials or other secrets.
+
 ## Public options
 
 | Option | Type | Default |
@@ -147,6 +183,8 @@ console.log(entries);
 | useDebugEnv | boolean | false |
 | colors | ColorMode | "auto" |
 | sink | LogSink | built-in console sink |
+| history | boolean or number | false |
+| file | string | unset |
 
 The `Logger` also exposes `log(level, ...args)`, `isEnabled(level)`,
 `showTimestamp` and `getTimestamp()`.
