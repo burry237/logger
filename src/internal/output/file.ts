@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { formatWithOptions, stripVTControlCharacters } from "node:util";
 import type { LogEntry, LogSink } from "../../types/logger.ts";
 import { formatHeader } from "./header.ts";
@@ -8,9 +9,18 @@ import { formatHeader } from "./header.ts";
 export class FileSink implements LogSink {
 	#path: string;
 
-	constructor(path: string) {
-		if (!path.trim()) throw new TypeError("Log file path must not be empty");
-		this.#path = resolve(path);
+	constructor(path: string | URL) {
+		if (typeof path === "string" && !path.trim()) {
+			throw new TypeError("Log file path must not be empty");
+		}
+		if (typeof path !== "string" || /^file:/i.test(path)) {
+			this.#path = fileURLToPath(path);
+		} else {
+			if (/^[a-z][a-z\\d+.-]*:\\/\\//i.test(path) && !/^[a-z]:[\\\\/]/i.test(path)) {
+				throw new TypeError("Log file URL must use the file: protocol");
+			}
+			this.#path = resolve(path);
+		}
 	}
 
 	write(entry: LogEntry): void {
