@@ -166,10 +166,20 @@ logger.clearHistory();
   does not truncate the file.
 - `file` appends UTF-8 plain text without terminal color escapes, creates parent
   directories as needed, and never truncates existing logs. It is resolved
-  relative to the working directory when the logger is created.
+  relative to the working directory when the logger is created. You can also
+  use a `file:` URL object or URL string (remote URLs are not supported).
 - File writes are synchronous and I/O errors propagate to the caller.
   No log rotation is performed; manage disk usage separately. Deno requires
   file write permission. Avoid logging credentials or other secrets.
+
+To resolve a log file relative to the current module instead of the working
+directory, use a file URL:
+
+```ts
+const logger = new Logger({
+  file: new URL("./logs/app.log", import.meta.url),
+});
+```
 
 ## Public options
 
@@ -184,7 +194,7 @@ logger.clearHistory();
 | colors | ColorMode | "auto" |
 | sink | LogSink | built-in console sink |
 | history | boolean or number | false |
-| file | string | unset |
+| file | string or URL | unset |
 
 The `Logger` also exposes `log(level, ...args)`, `isEnabled(level)`,
 `showTimestamp` and `getTimestamp()`.
