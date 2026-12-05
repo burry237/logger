@@ -1,13 +1,16 @@
-# @burry/logger
+# Logger
 
 **Small logger. Clear output. Full control.**
+
+Published as [`@burry/logger`](https://jsr.io/@burry/logger) on JSR and
+[`@velisx/logger`](https://www.npmjs.com/package/@velisx/logger) on npm.
 
 A lightweight, typed logger for JavaScript and TypeScript, built for server-side
 applications, scripts and tools.
 
 [![JSR](https://jsr.io/badges/@burry/logger)](https://jsr.io/@burry/logger)
 [![JSR Score](https://jsr.io/badges/@burry/logger/score)](https://jsr.io/@burry/logger)
-[![npm](https://img.shields.io/npm/v/%40burry%2Flogger?style=flat-square&logo=npm&label=npm&color=CB3837)](https://www.npmjs.com/package/@burry/logger)
+[![npm](https://img.shields.io/npm/v/%40velisx%2Flogger?style=flat-square&logo=npm&label=npm&color=CB3837)](https://www.npmjs.com/package/@velisx/logger)
 [![TypeScript](https://img.shields.io/badge/TypeScript-typed-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/github/license/burry237/logger?style=flat-square&color=8B5CF6)](./LICENSE)
 
@@ -39,18 +42,31 @@ When the desired version is available on npm:
 
 | Package manager | Command |
 | --- | --- |
-| Bun | `bun add @burry/logger` |
-| npm | `npm install @burry/logger` |
-| pnpm | `pnpm add @burry/logger` |
-| Yarn | `yarn add @burry/logger` |
-| Deno | `deno add npm:@burry/logger` |
+| Bun | `bun add @velisx/logger` |
+| npm | `npm install @velisx/logger` |
+| pnpm | `pnpm add @velisx/logger` |
+| Yarn | `yarn add @velisx/logger` |
+| Deno | `deno add npm:@velisx/logger` |
 
 JSR distributes ESM; the npm build targets ESM and CommonJS.
 
 ## Quick start
 
+Import from the package name you installed:
+
 ```ts
-import { Logger, Level } from "@burry/logger";
+// npm
+import { Logger, Level } from "@velisx/logger";
+
+// JSR (when installed under its original name)
+// import { Logger, Level } from "@burry/logger";
+```
+
+The remaining examples use the npm package name; substitute `@burry/logger`
+when using JSR.
+
+```ts
+import { Logger, Level } from "@velisx/logger";
 
 const logger = new Logger({
   level: Level.DEBUG,
@@ -167,7 +183,7 @@ I/O errors propagate. There is no built-in log rotation. Avoid logging secrets.
 ### Custom sinks
 
 ```ts
-import { Logger, type LogEntry, type LogSink } from "@burry/logger";
+import { Logger, type LogEntry, type LogSink } from "@velisx/logger";
 
 const sink: LogSink = {
   write(entry: LogEntry): void {
