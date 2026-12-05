@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { Logger, Level, type LogEntry } from "../src/index.ts";
 
 const sink = { write(_entry: LogEntry): void {} };
@@ -74,4 +75,22 @@ test("file output handles Error objects and circular data", () => {
 	} finally {
 		rmSync(directory, { recursive: true, force: true });
 	}
+});
+
+test("file output accepts file URL objects and strings, including escaped paths", () => {
+	const directory = mkdtempSync(join(tmpdir(), "burry-logger-"));
+	try {
+		const path = join(directory, "nested folder", "my # log.txt");
+		const url = pathToFileURL(path);
+		new Logger({ file: url, sink, showTimestamp: false }).info("first");
+		new Logger({ file: url.href, sink, showTimestamp: false }).info("second");
+		expect(readFileSync(path, "utf8")).toBe("[INFO] first\n[INFO] second\n");
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});
+
+test("file output rejects non-file URLs", () => {
+	expect(() => new Logger({ file: new URL("https://example.com/app.log"), sink })).toThrow(TypeError);
+	expect(() => new Logger({ file: "https://example.com/app.log", sink })).toThrow(TypeError);
 });
