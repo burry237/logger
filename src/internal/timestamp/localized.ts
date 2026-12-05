@@ -7,9 +7,8 @@ export function createLocalizedFormatter(config: LoggerTimestamp): TimestampForm
 		config.locale === "system" ? undefined : config.locale,
 		{
 			timeZone: config.timeZone === "system" ? undefined : config.timeZone,
-			hour12: !config.timeFormat || config.timeFormat === "system"
-				? undefined
-				: config.timeFormat === "12-hour",
+			hourCycle: config.timeFormat === "24-hour" ? "h23" : undefined,
+			hour12: config.timeFormat === "12-hour" ? true : undefined,
 			dateStyle: config.format === "datetime" ? "short" : undefined,
 			timeStyle: "medium",
 		},
