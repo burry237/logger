@@ -11,7 +11,8 @@ const severity: Readonly<Record<Level, number>> = {
 
 /** Checks whether a level meets the configured severity threshold. */
 export function isEnabled(minimum: Level, level: Level): boolean {
-	return severity[level] >= severity[minimum];
+	return Object.hasOwn(severity, level) && Object.hasOwn(severity, minimum)
+		&& severity[level] >= severity[minimum];
 }
 
 /** Resolves the configured level, optionally honoring DEBUG. */
